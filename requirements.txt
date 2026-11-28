@@ -8,3 +8,7 @@ requests>=2.32,<3
 tweepy>=4.14,<5
 feedparser>=6.0,<7
 APScheduler>=3.10,<4
+requests>=2.32,<3
+tweepy>=4.14,<5
+feedparser>=6.0,<7
+APScheduler>=3.10,<4
