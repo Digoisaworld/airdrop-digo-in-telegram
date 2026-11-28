@@ -29,7 +29,7 @@ async def check_membership(bot, user_id: int):
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    if not user:
+    if not user or not update.message:
         return
     channel_ok, group_ok = await check_membership(context.bot, user.id)
     if not channel_ok or not group_ok:
@@ -71,7 +71,7 @@ async def wallet_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             first_name=user.first_name or "",
             wallet_address=wallet,
             status="eligible",
-            reward_digo=1000,
+            reward_digo=int(os.getenv("AIRDROP_REWARD_DIGО", os.getenv("AIRDROP_REWARD_DIGO", "1000"))),
             channel_verified=True,
             group_verified=True,
         )
@@ -79,7 +79,7 @@ async def wallet_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         db.commit()
         await update.message.reply_text(
             "ثبت‌نام شما با موفقیت انجام شد! 🎉\n"
-            "پاداش تخصیص‌یافته: ۱۰۰۰ DIGO\n"
+            f"پاداش تخصیص‌یافته: {applicant.reward_digo:,} DIGO\n"
             "وضعیت: واجد شرایط — در انتظار پرداخت\n"
             "پرداخت خودکار هنوز فعال نشده و پس از اعلام رسمی انجام خواهد شد."
         )
@@ -95,6 +95,8 @@ async def wallet_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
+    if not user or not update.message:
+        return
     db = SessionLocal()
     try:
         row = db.scalar(select(Applicant).where(Applicant.telegram_id == user.id))
@@ -108,7 +110,12 @@ async def status(update: Update, context: ContextTypes.DEFAULT_TYPE):
 def build_application():
     if not TOKEN:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is not configured")
-    app = Application.builder().token(TOKEN).build()
+    proxy_url = os.getenv("TELEGRAM_PROXY_URL", "").strip()
+    builder = Application.builder().token(TOKEN)
+    if proxy_url:
+        # Keep Telegram traffic on the dedicated proxy; do not proxy API/DB traffic.
+        builder = builder.proxy(proxy_url).get_updates_proxy(proxy_url)
+    app = builder.build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("status", status))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, wallet_message))
