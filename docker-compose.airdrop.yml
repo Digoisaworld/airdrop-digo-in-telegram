@@ -1,0 +1,39 @@
+# Isolated airdrop stack. Does not replace the legacy social-manager stack.
+services:
+  airdrop-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: digo_airdrop
+      POSTGRES_USER: digo_airdrop
+      POSTGRES_PASSWORD: ${AIRDROP_DB_PASSWORD:?Set AIRDROP_DB_PASSWORD in .env}
+    volumes:
+      - airdrop_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U digo_airdrop -d digo_airdrop"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  airdrop-api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
+    depends_on:
+      airdrop-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8098:8000"
+  airdrop-bot:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "app.bot_worker"]
+    env_file: .env
+    environment:
+      AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
+    depends_on:
+      airdrop-db:
+        condition: service_healthy
+volumes:
+  airdrop_pgdata:
