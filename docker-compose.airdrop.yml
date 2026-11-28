@@ -1,3 +1,5 @@
+version: "2.4"
+
 # Isolated airdrop stack. Does not replace the legacy social-manager stack.
 services:
   airdrop-db:
