@@ -1,52 +1,41 @@
-# Airdrop DIGO in Telegram
+# DIGO Airdrop in Telegram
 
-> **Project identity:** This repository and its matching VPS project directory are dedicated to the **Airdrop DIGO in Telegram** system. This is a Telegram-based DIGO token airdrop application, not the An Pardaz website/backend and not the separate DIGO game backend or game database.
+This repository contains the Telegram registration backend for the DIGO community airdrop. Its VPS directory is `/opt/airdrop-digo-in-telegram`.
 
-## Infrastructure separation — critical
+## Separation and safety
+- This service is separate from the An Pardaz platform and the DIGO game.
+- It uses a dedicated PostgreSQL database and volume named `digo_airdrop` / `airdrop_pgdata`.
+- Do not connect it to, migrate, reset, or delete the DIGO game's database.
+- The previous social-manager database is not reused or modified.
+- Never commit bot tokens, database passwords, admin tokens, seed phrases, or private keys.
+- The bot only records eligible applicants. On-chain payouts are disabled in this release.
 
-Keep these projects completely separate:
+## User flow
+1. User sends `/start`.
+2. Bot checks membership in @Digoisaworld and @Digocryptocoin.
+3. User submits a public Solana wallet address.
+4. Database enforces one registration per Telegram ID and one registration per wallet.
+5. Eligible applicant is assigned 1,000 DIGO and marked `eligible` (waiting for payout).
+6. `/status` displays registration status.
 
-- **An Pardaz website and app:** existing project under its own non-root application user and directories. Do not rename, move, overwrite, rebuild, or delete it as part of this project.
-- **DIGO game:** existing game backend and game database under the VPS root area. Do not rename, move, overwrite, rebuild, or delete them.
-- **This project only:** the existing VPS directory created for the DIGO social-message publisher, currently associated with the `digo-ai-social-manager` repository and Docker services. Its intended new directory/project name is `airdrop-digo-in-telegram`.
+The bot must be an administrator in both Telegram destinations so Telegram can reliably verify membership.
 
-The directory rename on the VPS must be performed only after confirming its exact current path, Docker Compose project, bind mounts, and service dependencies. Do not rename a parent directory or any other project directory. Preserve the existing database volume and all environment files. Never expose or commit secrets.
+## Configuration
+Set the following only in the VPS `.env`:
+- `TELEGRAM_BOT_TOKEN`
+- `AIRDROP_DB_PASSWORD` (random strong password)
+- `AIRDROP_ADMIN_TOKEN` (random long secret)
 
-## Project purpose
+## Deployment
+The isolated stack is defined in `docker-compose.airdrop.yml`. It binds the API only to localhost port 8098. Do not run `docker compose down -v`. The existing social-manager stack is intentionally not replaced by this commit.
 
-Build an automated Telegram airdrop application for DIGO on Solana, including:
+## Endpoints
+- `GET /health`
+- `GET /admin/airdrop/summary` with `X-Admin-Token`
+- `GET /admin/airdrop/applicants` with `X-Admin-Token`
 
-- Telegram bot onboarding and application flow.
-- Eligibility checks and duplicate-prevention by Telegram account and Solana wallet.
-- Optional automated membership verification for the official Telegram channel and community group.
-- PostgreSQL records for applicants, wallet addresses, eligibility, payout state, and transaction signatures.
-- Secure, auditable DIGO payouts with idempotency, rate limits, balance safeguards, and retry handling.
-- A protected web-based administration dashboard for reviewing applicants, monitoring payouts, and managing campaign settings.
-
-## Official destinations
-
-- Telegram channel: https://t.me/Digoisaworld
-- Telegram community group: https://t.me/Digocryptocoin
-- Solana DIGO mint: `7gqusyDEx6L7JNUfDEUftzdKRSejgzCUk7QCUwocYG1F`
-- Token decimals: `8`
-- Airdrop amount target: `1,000 DIGO` per approved eligible applicant.
-
-All token transfers must be performed by a dedicated, tightly limited signing arrangement. Never request or store a user's wallet seed phrase. Do not put a treasury wallet's private key in GitHub or expose it in logs. Prefer a separate capped hot wallet or a controlled signing service with explicit spending limits and audit logs.
-
-## Existing code status
-
-This repository originally contained a Python social-content publisher for Telegram and X. That code is legacy functionality and is **not** an airdrop implementation. Do not assume that a working `/start` flow, applicant database, membership verification, admin dashboard, or Solana payout system already exists. Review and migrate/reuse components deliberately; do not delete legacy files or production data until a backup and dependency review are complete.
-
-## Deployment safety rules
-
-1. Deploy only into the dedicated `airdrop-digo-in-telegram` project directory after its current path and Docker resources have been verified.
-2. Do not touch the An Pardaz application directories, containers, networks, databases, or volumes.
-3. Do not touch the separate DIGO game directories, containers, networks, databases, or volumes.
-4. Back up the current social-manager directory and its PostgreSQL volume before migration.
-5. Keep `.env`, bot tokens, database passwords, API keys, and signing credentials out of Git.
-6. Use separate Docker Compose project naming, networks, and volumes to prevent collisions with the other applications.
-7. Test with non-production wallets and a capped test balance before enabling real payouts.
-
-## Legacy social publisher configuration
-
-The old social publisher used the Telegram channel/group and X account `@DigoAicoin`, with scheduled posts and a PostgreSQL publication log. Keep it disabled or isolated during the airdrop migration unless it is deliberately retained as a separate service.
+## Current limitations
+- No automatic token transfer is enabled.
+- No public dashboard or manual payout action is exposed yet.
+- Admin API should be reverse-proxied behind HTTPS and kept access-controlled before public use.
+- Run a test with a private test bot and test database before announcing the campaign.
