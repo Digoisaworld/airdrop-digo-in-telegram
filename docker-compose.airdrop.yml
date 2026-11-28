@@ -6,7 +6,7 @@ services:
     environment:
       POSTGRES_DB: digo_airdrop
       POSTGRES_USER: digo_airdrop
-      POSTGRES_PASSWORD: ${AIRDROP_DB_PASSWORD:?Set AIRDROP_DB_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${AIRDROP_DB_PASSWORD:?Set AIRDROP_DB_PASSWORD in .env.airdrop}
     volumes:
       - airdrop_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -17,7 +17,7 @@ services:
   airdrop-api:
     build: .
     restart: unless-stopped
-    env_file: .env
+    env_file: .env.airdrop
     environment:
       AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
     depends_on:
@@ -29,7 +29,7 @@ services:
     build: .
     restart: unless-stopped
     command: ["python", "-m", "app.bot_worker"]
-    env_file: .env
+    env_file: .env.airdrop
     environment:
       AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
     depends_on:
