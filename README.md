@@ -58,3 +58,11 @@ Use the explicitly named Compose project `digo-airdrop`. During bot-only code ch
 - Test membership edge cases, duplicate registrations, and DB recovery.
 - Implement and audit the payout workflow before announcing payments.
 - Back up the dedicated database and test restoration.
+
+## Repository modules and separation
+
+This repository also contains DIGO AI social-publishing modules (`ai_engine.py`, `news_collector.py`, `publishers.py`, `scheduler.py`, and `service.py`). They belong to the separate Social Manager workflow and use their own `DATABASE_URL` and credentials. The airdrop Compose file must launch only the airdrop API and bot; do not attach the Social Manager scheduler or database to the airdrop stack.
+
+## Continuous integration
+
+GitHub Actions compiles the Python modules, runs unit tests, and builds the Docker image on pushes and pull requests to `main`. CI does not deploy to the VPS and does not access production secrets.
