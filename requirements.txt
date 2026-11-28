@@ -4,3 +4,7 @@ python-dotenv>=1.0
 SQLAlchemy>=2.0
 psycopg[binary]>=3.2
 python-telegram-bot[socks]>=21.10,<23
+requests>=2.32,<3
+tweepy>=4.14,<5
+feedparser>=6.0,<7
+APScheduler>=3.10,<4
