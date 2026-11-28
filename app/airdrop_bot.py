@@ -71,7 +71,7 @@ async def wallet_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             first_name=user.first_name or "",
             wallet_address=wallet,
             status="eligible",
-            reward_digo=int(os.getenv("AIRDROP_REWARD_DIGО", os.getenv("AIRDROP_REWARD_DIGO", "1000"))),
+            reward_digo=int(os.getenv("AIRDROP_REWARD_DIGO", "1000")),
             channel_verified=True,
             group_verified=True,
         )
