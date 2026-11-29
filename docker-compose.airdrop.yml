@@ -1,0 +1,74 @@
+version: "2.4"
+
+# Isolated airdrop stack. Does not replace the legacy social-manager stack.
+services:
+  airdrop-db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: digo_airdrop
+      POSTGRES_USER: digo_airdrop
+      POSTGRES_PASSWORD: ${AIRDROP_DB_PASSWORD:?Set AIRDROP_DB_PASSWORD in .env.airdrop}
+    volumes:
+      - airdrop_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U digo_airdrop -d digo_airdrop"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  airdrop-api:
+    build: .
+    restart: unless-stopped
+    env_file: .env.airdrop
+    environment:
+      AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
+    depends_on:
+      airdrop-db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8098:8000"
+  airdrop-bot:
+    build: .
+    restart: unless-stopped
+    command: ["python", "-m", "app.bot_worker"]
+    env_file: .env.airdrop
+    environment:
+      AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
+      TELEGRAM_PROXY_URL: socks5://172.24.0.1:10808
+    networks:
+      default: {}
+      telegram-egress:
+        ipv4_address: 172.24.0.2
+    depends_on:
+      airdrop-db:
+        condition: service_healthy
+
+  airdrop-worker:
+    image: digo-airdrop-preflight:local
+    build: .
+    restart: "no"
+    command: ["python", "-m", "app.payout_worker"]
+    env_file: .env.airdrop
+    environment:
+      AIRDROP_DATABASE_URL: postgresql+psycopg://digo_airdrop:${AIRDROP_DB_PASSWORD}@airdrop-db:5432/digo_airdrop
+    depends_on:
+      airdrop-db:
+        condition: service_healthy
+    volumes:
+      - /home/anpardaz/.config/digo-airdrop/hot-wallet.json:/run/secrets/digo-hot-wallet.json:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 64
+
+networks:
+  telegram-egress:
+    external:
+      name: digo-telegram-egress
+
+volumes:
+  airdrop_pgdata:

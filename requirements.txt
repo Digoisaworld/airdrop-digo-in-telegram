@@ -1,0 +1,8 @@
+fastapi>=0.115,<1
+uvicorn[standard]>=0.30
+python-dotenv>=1.0
+SQLAlchemy>=2.0
+psycopg[binary]>=3.2
+python-telegram-bot[socks]>=21.10,<23
+solana==0.41.0
+solders==0.29.0
